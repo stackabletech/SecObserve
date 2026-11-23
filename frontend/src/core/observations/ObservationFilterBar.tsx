@@ -79,6 +79,7 @@ export function observationFilters(product?: Product, review = false, product_fi
             fields={[
                 { source: "created", label: "Created" },
                 { source: "last_observation_log", label: "Last change" },
+                { source: "import_last_seen", label: "Last seen" },
             ]}
             alwaysOn
         />
@@ -127,12 +128,6 @@ export function observationFilters(product?: Product, review = false, product_fi
         secondary.push({
             column: TRIAGE,
             input: <NullableBooleanInput source="fix_available" label="Fix available" />,
-        });
-    }
-    if (!review) {
-        secondary.push({
-            column: TRIAGE,
-            input: <NullableBooleanInput source="has_pending_assessment" label="Has pending assessment" />,
         });
     }
 
