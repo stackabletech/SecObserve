@@ -97,9 +97,7 @@ const ObservationBulkAssessment = ({ product, storeKey }: ObservationBulkAssessm
             })
             .catch((error) => {
                 refresh();
-                setOpen(false);
                 setLoading(false);
-                unselectAll();
                 notify(error.message, {
                     type: "warning",
                 });
@@ -116,7 +114,7 @@ const ObservationBulkAssessment = ({ product, storeKey }: ObservationBulkAssessm
     return (
         <Fragment>
             <SmallButton title="Assessment" onClick={handleOpen} icon={<PlaylistAddCheckIcon />} />
-            <Dialog ref={dialogRef} open={open && !loading} onClose={handleClose} maxWidth={"xl"}>
+            <Dialog ref={dialogRef} open={open} onClose={handleClose} maxWidth={"xl"}>
                 <DialogTitle>Bulk Observation Assessment</DialogTitle>
                 <DialogContent>
                     <SimpleForm

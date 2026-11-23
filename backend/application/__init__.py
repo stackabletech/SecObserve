@@ -1,4 +1,4 @@
-__version__ = "1.64.0"
+__version__ = "1.66.0"
 
 import pymysql
 
