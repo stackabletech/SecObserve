@@ -57,7 +57,7 @@ class TestSetPotentialDuplicate(BaseTestCase):
         set_potential_duplicate(self.observation)
 
         self.assertFalse(self.observation.has_potential_duplicates)
-        save_mock.assert_called_once()
+        save_mock.assert_called_once_with(update_fields=["has_potential_duplicates", "modified"])
 
     @patch("application.core.models.Potential_Duplicate.objects.filter")
     @patch("application.core.models.Observation.save")
@@ -76,7 +76,7 @@ class TestSetPotentialDuplicate(BaseTestCase):
         set_potential_duplicate(self.observation)
 
         self.assertFalse(self.observation.has_potential_duplicates)
-        save_mock.assert_called_once()
+        save_mock.assert_called_once_with(update_fields=["has_potential_duplicates", "modified"])
 
     def _import_duplicate_observations(self) -> Product:
         """Import a file with 2 vulnerabilities for 2 components each, giving 2 pairs of duplicates."""
