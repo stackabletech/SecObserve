@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("rules", "0021_rename_approval_remark_rule_rejection_remark"),
+        ("rules", "0022_rename_approval_remark_rule_rejection_remark"),
     ]
 
     operations = [
         migrations.AlterField(
             model_name="rule",
             name="rejection_remark",
-            field=models.TextField(blank=True, max_length=4096),
+            field=models.TextField(max_length=4096, null=True),
         ),
     ]

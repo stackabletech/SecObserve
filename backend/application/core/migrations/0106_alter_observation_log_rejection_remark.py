@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name="observation_log",
             name="rejection_remark",
-            field=models.TextField(blank=True, max_length=4096),
+            field=models.TextField(max_length=4096, null=True),
         ),
     ]
