@@ -83,10 +83,12 @@ nav:
     - Duplicates: usage/duplicates.md
     - Risk acceptance expiry: usage/risk_acceptance_expiry.md
     - Metrics: usage/metrics.md
+    - Exports and reports: usage/exports_reports.md
     - License management: usage/license_management.md
     - Components: usage/components.md
     - Users, groups and permissions: usage/users_permissions.md
     - Notifications: usage/notifications.md
+    - Audit trail: usage/audit_trail.md
   - Integrations:
     - Overview: integrations/overview.md
     - Supported scanners: integrations/supported_scanners.md
@@ -104,11 +106,11 @@ nav:
     - Vulnerability scanning from OSV: integrations/osv_scan.md
     - Vulnerability scanning from VulnerableCode: integrations/vulnerablecode_scan.md
     - ScanCode.io: integrations/scancodeio.md
-    - Export of observations: integrations/observations_export.md
     - CodeCharta: integrations/codecharta.md
     - Links to additional information: integrations/links.md
     - REST API: integrations/rest_api.md
   - Development:
     - Docker Compose: development/docker_compose.md
+    - Helm chart: development/helm_chart.md
     - ScanCode.io: development/scancodeio.md
     - VulnerableCode: development/vulnerablecode.md

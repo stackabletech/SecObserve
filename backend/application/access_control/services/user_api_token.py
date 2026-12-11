@@ -1,6 +1,9 @@
+import hashlib
+import re
 import secrets
 import string
 from datetime import date
+from typing import Optional
 
 from argon2 import PasswordHasher
 from argon2.profiles import RFC_9106_LOW_MEMORY
@@ -18,7 +21,13 @@ def create_user_api_token(user: User, name: str, expiration_date: date) -> str:
 
     api_token, api_token_hash = generate_api_token_hash()
 
-    API_Token_Multiple(user=user, name=name, api_token_hash=api_token_hash, expiration_date=expiration_date).save()
+    API_Token_Multiple(
+        user=user,
+        name=name,
+        api_token_hash=api_token_hash,
+        api_token_digest=get_api_token_digest(api_token),
+        expiration_date=expiration_date,
+    ).save()
 
     return api_token
 
@@ -40,3 +49,15 @@ def generate_api_token_hash() -> tuple[str, str]:
     api_token_hash = ph.hash(api_token)
 
     return api_token, api_token_hash
+
+
+def get_api_token_digest(api_token: str) -> str:
+    # A slow hash is not needed to protect the digest, because API tokens are long random strings
+    return hashlib.sha256(api_token.encode("UTF-8")).hexdigest()
+
+
+def get_product_id_from_api_token_user_name(username: str) -> Optional[int]:
+    # The token belongs to the product in its user name. The token user can be a member
+    # of other products too: a product created with the token makes it the Owner.
+    match = re.match("-product-(\\d+)(-.*)?-api_token-", username)
+    return int(match.group(1)) if match else None

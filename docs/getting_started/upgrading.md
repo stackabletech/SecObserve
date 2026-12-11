@@ -10,6 +10,29 @@
 
 * There will be specific upgrade instructions if necessary, e.g. when there are new configuration parameters.
 
+## Release 1.69.0
+
+**Notable changes**
+
+* Since 2026-12-08, cvss-bt no longer commits cvss-bt.csv to its repository and publishes it only as an asset of its daily releases. The old URL returns 404, so the periodic task Import EPSS and cvss-bt fails on every instance. This has been fixed with this release.
+
+## Release 1.68.0
+
+**Notable changes**
+
+* The conversion of product descriptions from HTML to Markdown, introduced with release 1.34.0, has been removed. Installations with a release older than 1.34.0 must first upgrade to a release between 1.34.0 and 1.67.0, otherwise their product descriptions stay in HTML.
+* The Helm chart replaces Bitnami's legacy PostgreSQL chart with the official `postgres` image. An existing bundled database has to be migrated with a dump and restore, see [Upgrading from chart version 1.x](installation.md#database).
+
+## Release 1.67.0
+
+**Security notice**
+
+This release fixes a security advisory: [API token authentication checks every stored token hash, allowing an unthrottled denial of service](https://github.com/SecObserve/SecObserve/security/advisories/GHSA-7h6w-rfmm-r4xr)
+
+**Notable changes**
+
+* The [exploit information](../integrations/exploit_information.md) from cvss-bt now only sets a CVSS vector for observations without any CVSS vector. Before, a CVSS 3 vector from cvss-bt was set for observations that had only a CVSS 4 vector from the scanner, and vice versa. Observations that already got such an additional vector lose it with their next import, while observations that are not imported again keep it.
+
 ## Release 1.65.0
 
 **Security notice**

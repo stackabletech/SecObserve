@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { DashboardMenuItem, MenuItemLink, MenuProps, useSidebarState } from "react-admin";
 
 import administration from "../../access_control/access_control_administration";
+import { PERMISSION_BACKGROUND_TASK_VIEW, PERMISSION_VEX_DOCUMENT_VIEW } from "../../access_control/types";
+import audit_trail from "../../audit_trail";
 import background_tasks_administration from "../../background_tasks/background_tasks_administration";
 import components from "../../core/components";
 import observations from "../../core/observations";
@@ -19,6 +21,7 @@ import {
     update_notification_count,
 } from "../../notifications/notifications/notification_count";
 import webhooks from "../../notifications/webhooks";
+import reports from "../../reports";
 import general_rules from "../../rules/general_rules";
 import csaf from "../../vex/csaf";
 import cyclonedx from "../../vex/cyclonedx";
@@ -26,7 +29,14 @@ import openvex from "../../vex/openvex";
 import vex_counters from "../../vex/vex_counters";
 import vex_documents from "../../vex/vex_documents";
 import { IntervalHooks } from "../IntervalHooks";
-import { feature_license_management, feature_vex_enabled, is_superuser, useSettingsSnapshot } from "../functions";
+import {
+    feature_audit_trail,
+    feature_license_management,
+    feature_vex_enabled,
+    has_instance_permission,
+    is_superuser,
+    useSettingsSnapshot,
+} from "../functions";
 import settings from "../settings";
 import SubMenu from "./SubMenu";
 
@@ -101,6 +111,13 @@ const Menu = ({ dense = false }: MenuProps) => {
                 dense={dense}
             />
             <MenuItemLink
+                to="/reports"
+                state={{ _scrollToTop: true }}
+                primaryText="Reports"
+                leftIcon={<reports.icon />}
+                dense={dense}
+            />
+            <MenuItemLink
                 to="/notifications"
                 state={{ _scrollToTop: true }}
                 leftIcon={<notifications.icon />}
@@ -140,7 +157,7 @@ const Menu = ({ dense = false }: MenuProps) => {
                         leftIcon={<openvex.icon />}
                         dense={dense}
                     />
-                    {is_superuser() && (
+                    {has_instance_permission(PERMISSION_VEX_DOCUMENT_VIEW) && (
                         <MenuItemLink
                             to="/vex/vex_documents"
                             state={{ _scrollToTop: true }}
@@ -183,12 +200,21 @@ const Menu = ({ dense = false }: MenuProps) => {
                         dense={dense}
                     />
                 )}
-                {is_superuser() && (
+                {has_instance_permission(PERMISSION_BACKGROUND_TASK_VIEW) && (
                     <MenuItemLink
                         to="/background_tasks/statistics"
                         state={{ _scrollToTop: true }}
                         primaryText="Background Tasks"
                         leftIcon={<background_tasks_administration.icon />}
+                        dense={dense}
+                    />
+                )}
+                {is_superuser() && feature_audit_trail() && (
+                    <MenuItemLink
+                        to="/audit_events"
+                        state={{ _scrollToTop: true }}
+                        primaryText="Audit Trail"
+                        leftIcon={<audit_trail.icon />}
                         dense={dense}
                     />
                 )}

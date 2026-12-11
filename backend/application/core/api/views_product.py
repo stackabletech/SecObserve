@@ -1,5 +1,4 @@
 import logging
-import re
 from typing import Any, cast
 
 from django.db.models import QuerySet
@@ -29,6 +28,9 @@ from application.access_control.api.serializers import (
     ApiTokenCreateResponseSerializer,
 )
 from application.access_control.queries.api_token import get_api_token_by_id
+from application.access_control.services.user_api_token import (
+    get_product_id_from_api_token_user_name,
+)
 from application.authorization.services.authorization import user_has_permission_or_403
 from application.authorization.services.roles_permissions import Permissions
 from application.commons.models import Settings
@@ -89,6 +91,7 @@ from application.core.queries.product import (
 )
 from application.core.queries.product_member import (
     get_product_authorization_group_members,
+    get_product_member,
     get_product_members,
 )
 from application.core.queries.service import get_services
@@ -119,7 +122,7 @@ from application.licenses.services.export_license_components import (
 from application.licenses.services.license_component import (
     license_components_bulk_delete,
 )
-from application.rules.services.rule_engine import Rule_Engine
+from application.rules.services.evaluator import apply_all_rules_for_product
 
 logger = logging.getLogger("secobserve.core")
 
@@ -340,8 +343,7 @@ class ProductViewSet(ProductCountAnnotationsMixin, ProductDeletionActionsMixin, 
         product = self.__get_product(pk)
         user_has_permission_or_403(product, Permissions.Product_Rule_Apply)
 
-        rule_engine = Rule_Engine(product)
-        rule_engine.apply_all_rules_for_product()
+        apply_all_rules_for_product(product)
 
         return Response(status=HTTP_204_NO_CONTENT)
 
@@ -616,14 +618,14 @@ class ProductApiTokenViewset(ViewSet):
         if not api_token:
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        if not re.match("-product-(\\d)*(-.*)?-api_token-", api_token.user.username):
+        product_id = get_product_id_from_api_token_user_name(api_token.user.username)
+        if not product_id:
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        product_member = Product_Member.objects.filter(user=api_token.user).first()
-        if not product_member:
+        product = get_product_by_id(product_id)
+        if not product or not get_product_member(product, api_token.user):
             raise ValidationError(API_TOKEN_NOT_VALID)
 
-        product = _get_product(product_member.product.pk)
         user_has_permission_or_403(product, Permissions.Product_Api_Token_Revoke)
 
         revoke_product_api_token(product, api_token)

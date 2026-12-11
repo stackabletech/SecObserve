@@ -23,7 +23,8 @@ from application.core.models import (
 from application.core.services.observation import (
     normalize_observation_fields,
 )
-from application.core.types import Severity, Status
+from application.core.types import Observation_Log_Comment, Severity, Status
+from application.epss.models import Exploit_Information
 from application.import_observations.models import (
     Api_Configuration,
     Parser,
@@ -40,7 +41,9 @@ from application.import_observations.services.import_observations import (
     FileUploadParameters,
     _deduplicate_cross_scanner,
     _process_current_observation,
+    _process_new_observation,
     _resolve_unimported_observations,
+    _set_branch_last_import,
     api_import_observations,
     file_upload_observations,
 )
@@ -1367,6 +1370,113 @@ class TestFileUploadObservations(BaseTestCase):
             sbom=True,
         )
 
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_observations_sbom_sets_branch_last_import(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+
+        settings = Settings.load()
+        settings.feature_license_management = True
+        settings.save()
+
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        self._file_upload_licenses(
+            Branch.objects.get(id=1),
+            "test_service",
+            "test_docker_image_name_tag",
+            "test_endpoint_url",
+            "test_kubernetes_cluster",
+            "test_kubernetes_namespace",
+            "test_kubernetes_resource_type",
+            "test_kubernetes_resource_name",
+            suppress_licenses=False,
+            sbom=True,
+        )
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNotNone(branch.last_import)
+
+    @patch("application.commons.services.global_request.get_current_request")
+    @patch("application.import_observations.services.import_observations.check_security_gate")
+    @patch("application.import_observations.services.import_observations.push_observations_to_issue_tracker")
+    @patch("application.import_observations.services.import_observations.apply_epss")
+    @patch("application.import_observations.services.import_observations.apply_exploit_information")
+    @patch("application.import_observations.services.import_observations.find_potential_duplicates")
+    @patch("application.import_observations.services.import_observations._deduplicate_cross_scanner")
+    @patch("application.vex.services.vex_engine.VEX_Engine.apply_vex_statements_for_observation")
+    def test_file_upload_observations_sets_branch_last_import(
+        self,
+        mock_apply_vex_statements_for_observation,
+        mock_deduplicate_cross_scanner,
+        mock_find_potential_duplicates,
+        mock_apply_exploit_information,
+        mock_apply_epss,
+        mock_push_observations_to_issue_tracker,
+        mock_check_security_gate,
+        mock_get_current_request,
+    ):
+        mock_get_current_request.return_value = RequestMock(User.objects.get(id=1))
+        mock_deduplicate_cross_scanner.return_value = False
+
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        self._file_upload_observations(
+            Branch.objects.get(id=1),
+            "test_service",
+            "test_docker_image_name_tag",
+            "test_endpoint_url",
+            "test_kubernetes_cluster",
+            "test_kubernetes_namespace",
+            "test_kubernetes_resource_type",
+            "test_kubernetes_resource_name",
+            False,
+        )
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNotNone(branch.last_import)
+
+    def test_file_upload_observations_sbom_wrong_parser_no_last_import(self):
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        with self.assertRaises(ValidationError):
+            file_upload_observations(
+                FileUploadParameters(
+                    product=Product.objects.get(id=1),
+                    branch=Branch.objects.get(id=1),
+                    file=File(open("unittests/fixtures/data_1/bandit.sarif", "r")),
+                    service_name="test_service",
+                    docker_image_name_tag="",
+                    endpoint_url="",
+                    kubernetes_cluster="",
+                    kubernetes_namespace="",
+                    kubernetes_resource_type="",
+                    kubernetes_resource_name="",
+                    suppress_licenses=False,
+                    sbom=True,
+                )
+            )
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNone(branch.last_import)
+
     def _file_upload_licenses(
         self,
         branch,
@@ -1445,7 +1555,7 @@ class TestFileUploadObservations(BaseTestCase):
             )
             self.assertEqual(license_components[1].component_purl_type, "pypi")
             self.assertEqual(license_components[1].component_cpe, "")
-            dependencies = """SecObserve:1.66.0 --> argon2-cffi:23.1.0
+            dependencies = """SecObserve:1.69.0 --> argon2-cffi:23.1.0
 argon2-cffi:23.1.0 --> argon2-cffi-bindings:21.2.0"""
             self.assertEqual(license_components[1].component_dependencies, dependencies)
             self.assertEqual(license_components[1].effective_spdx_license, License.objects.get(spdx_id="MIT"))
@@ -2271,10 +2381,12 @@ class APIImportObservation(BaseTestCase):
     def test_api_import_no_connection(self, mock_check_connection):
         mock_check_connection.return_value = False, ["error_1", "error_2"], {}
 
+        Branch.objects.filter(pk=1).update(last_import=None)
+
         api_configuration = Api_Configuration(product=self.product_1, parser=Parser.objects.get(id=3))
         parameters = ApiImportParameters(
             api_configuration=api_configuration,
-            branch=None,
+            branch=Branch.objects.get(id=1),
             service_name="",
             docker_image_name_tag="",
             endpoint_url="",
@@ -2291,14 +2403,21 @@ class APIImportObservation(BaseTestCase):
             "[ErrorDetail(string=\"Connection couldn't be established: error_1 / error_2\", code='invalid')]",
             str(e.exception),
         )
+        self.assertIsNone(Branch.objects.get(id=1).last_import)
         mock_check_connection.assert_called_with(api_configuration)
 
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
     @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.get_observations")
     @patch("application.import_observations.services.import_observations._process_data")
+    @patch("application.import_observations.services.import_observations._set_branch_last_import")
     @patch("application.import_observations.models.Vulnerability_Check.objects.update_or_create")
     def test_api_import_success(
-        self, mock_update_or_create, mock_process_data, mock_get_observations, mock_check_connection
+        self,
+        mock_update_or_create,
+        mock_set_branch_last_import,
+        mock_process_data,
+        mock_get_observations,
+        mock_check_connection,
     ):
         mock_check_connection.return_value = True, [], {"data": "data"}
         mock_get_observations.return_value = [self.observation_1], "test_scanner"
@@ -2340,6 +2459,51 @@ class APIImportObservation(BaseTestCase):
                 "scanner": "test_scanner",
             },
         )
+        mock_set_branch_last_import.assert_called_once_with(self.branch_1)
+
+    @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.check_connection")
+    @patch("application.import_observations.parsers.dependency_track.parser.DependencyTrack.get_observations")
+    @patch("application.import_observations.services.import_observations._process_data")
+    @patch("application.import_observations.models.Vulnerability_Check.objects.update_or_create")
+    def test_api_import_sets_branch_last_import(
+        self, mock_update_or_create, mock_process_data, mock_get_observations, mock_check_connection
+    ):
+        mock_check_connection.return_value = True, [], {"data": "data"}
+        mock_get_observations.return_value = [self.observation_1], "test_scanner"
+        mock_process_data.return_value = 1, 2, 3
+        Branch.objects.filter(pk=1).update(last_import=None)
+
+        api_configuration = Api_Configuration(
+            name="test_configuration", product=Product.objects.get(id=1), parser=Parser.objects.get(id=3)
+        )
+        parameters = ApiImportParameters(
+            api_configuration=api_configuration,
+            branch=Branch.objects.get(id=1),
+            service_name=None,
+            docker_image_name_tag="",
+            endpoint_url="",
+            kubernetes_cluster="",
+            kubernetes_namespace="",
+            kubernetes_resource_type="",
+            kubernetes_resource_name="",
+        )
+
+        api_import_observations(parameters)
+
+        branch = Branch.objects.get(id=1)
+        branch.refresh_from_db()
+        self.assertIsNotNone(branch.last_import)
+
+    def test_set_branch_last_import_keeps_concurrent_changes(self):
+        branch = Branch.objects.get(id=1)
+        Branch.objects.filter(pk=1).update(last_import=None, housekeeping_protect=True)
+
+        _set_branch_last_import(branch)
+
+        branch_in_db = Branch.objects.get(id=1)
+        self.assertTrue(branch_in_db.housekeeping_protect)
+        self.assertIsNotNone(branch.last_import)
+        self.assertEqual(branch.last_import, branch_in_db.last_import)
 
 
 class TestDeduplicateCrossScanner(BaseTestCase):
@@ -2512,6 +2676,89 @@ class TestProcessCurrentObservation(BaseTestCase):
         self.assertEqual("", observation.origin_component_purl)
         self.assertEqual("", observation.origin_component_purl_type)
         self.assertEqual(component_without_purl, observation.origin_component)
+
+    def test_exploit_information_severity_separate_log_new_observation(self):
+        observation = Observation.objects.get(id=1)
+        observation.pk = None
+        observation.vulnerability_id = "CVE-2024-0001"
+        observation.parser_severity = Severity.SEVERITY_UNKNOWN
+
+        _process_new_observation(observation, Settings.load(), {}, self._exploit_informations())
+
+        self.assertEqual(
+            [
+                (Observation_Log_Comment.COMMENT_SET_BY_PARSER, Severity.SEVERITY_UNKNOWN),
+                (Observation_Log_Comment.COMMENT_CVSS_UPDATED_BY_CVSS_BT, Severity.SEVERITY_CRITICAL),
+            ],
+            self._logs(observation),
+        )
+        self.assertEqual(Severity.SEVERITY_CRITICAL, Observation.objects.get(pk=observation.pk).current_severity)
+
+    def test_exploit_information_severity_separate_log_current_observation(self):
+        self._set_observation_before(Severity.SEVERITY_UNKNOWN, Severity.SEVERITY_UNKNOWN, "")
+
+        observation = self._process_with_exploit_information(Severity.SEVERITY_UNKNOWN)
+
+        self.assertEqual(
+            [(Observation_Log_Comment.COMMENT_CVSS_UPDATED_BY_CVSS_BT, Severity.SEVERITY_CRITICAL)],
+            self._logs(observation),
+        )
+        self.assertEqual(Severity.SEVERITY_CRITICAL, observation.current_severity)
+
+    def test_exploit_information_severity_parser_and_exploit_information_logs(self):
+        self._set_observation_before(Severity.SEVERITY_MEDIUM, Severity.SEVERITY_MEDIUM, "")
+
+        observation = self._process_with_exploit_information(Severity.SEVERITY_UNKNOWN)
+
+        self.assertEqual(
+            [
+                (Observation_Log_Comment.COMMENT_UPDATED_BY_PARSER, Severity.SEVERITY_UNKNOWN),
+                (Observation_Log_Comment.COMMENT_CVSS_UPDATED_BY_CVSS_BT, Severity.SEVERITY_CRITICAL),
+            ],
+            self._logs(observation),
+        )
+
+    def test_exploit_information_vector_restored_without_log(self):
+        # The previous import has set the vector from exploit information, the parser delivers none
+        self._set_observation_before(Severity.SEVERITY_UNKNOWN, Severity.SEVERITY_CRITICAL, self.CVSS3_VECTOR)
+
+        observation = self._process_with_exploit_information(Severity.SEVERITY_UNKNOWN)
+
+        self.assertEqual([], self._logs(observation))
+        self.assertEqual(self.CVSS3_VECTOR, observation.cvss3_vector)
+        self.assertEqual(Severity.SEVERITY_CRITICAL, observation.current_severity)
+
+    CVSS3_VECTOR = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+
+    def _exploit_informations(self):
+        return {"CVE-2024-0001": Exploit_Information(cve="CVE-2024-0001", base_cvss_vector=self.CVSS3_VECTOR)}
+
+    def _set_observation_before(self, parser_severity, current_severity, cvss3_vector):
+        Observation.objects.filter(id=1).update(
+            vulnerability_id="CVE-2024-0001",
+            parser_severity=parser_severity,
+            current_severity=current_severity,
+            cvss3_vector=cvss3_vector,
+            cvss3_score=9.8 if cvss3_vector else None,
+        )
+        Observation_Log.objects.filter(observation_id=1).delete()
+
+    def _process_with_exploit_information(self, parser_severity):
+        imported_observation = Observation.objects.get(id=1)
+        imported_observation.parser_severity = parser_severity
+        imported_observation.cvss3_vector = ""
+        imported_observation.cvss3_score = None
+
+        _process_current_observation(
+            imported_observation, Observation.objects.get(id=1), Settings.load(), {}, self._exploit_informations()
+        )
+
+        return Observation.objects.get(id=1)
+
+    def _logs(self, observation):
+        return list(
+            Observation_Log.objects.filter(observation=observation).order_by("id").values_list("comment", "severity")
+        )
 
     def _process_imported_purl(self, purl):
         # The parsers set neither the component nor the type of the purl

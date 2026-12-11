@@ -85,18 +85,18 @@ class TestBaseScanner(BaseTestCase):
         self.license_component.save()
 
         mock_scan_license_components.return_value = (0, 0, 0)
-        ScannerStub().scan_product(self.product)
+        ScannerStub().scan_product(self.product, set_branch_last_import=False)
 
         expected_calls = [
             call([self.license_component], self.product, None, None),
-            call([], self.product, self.branch_dev, None),
-            call([], self.product, self.branch_main, None),
+            call([], self.product, self.branch_dev, None, False),
+            call([], self.product, self.branch_main, None, False),
             call([], self.product, None, self.service_backend),
-            call([], self.product, self.branch_dev, self.service_backend),
-            call([], self.product, self.branch_main, self.service_backend),
+            call([], self.product, self.branch_dev, self.service_backend, False),
+            call([], self.product, self.branch_main, self.service_backend, False),
             call([], self.product, None, self.service_frontend),
-            call([], self.product, self.branch_dev, self.service_frontend),
-            call([], self.product, self.branch_main, self.service_frontend),
+            call([], self.product, self.branch_dev, self.service_frontend, False),
+            call([], self.product, self.branch_main, self.service_frontend, False),
         ]
         mock_scan_license_components.assert_has_calls(expected_calls)
 
@@ -110,18 +110,18 @@ class TestBaseScanner(BaseTestCase):
         self.license_component.save()
 
         mock_scan_license_components.return_value = (0, 0, 0)
-        ScannerStub().scan_product(self.product)
+        ScannerStub().scan_product(self.product, set_branch_last_import=False)
 
         expected_calls = [
             call([], self.product, None, None),
-            call([self.license_component], self.product, self.branch_dev, None),
-            call([], self.product, self.branch_main, None),
+            call([self.license_component], self.product, self.branch_dev, None, False),
+            call([], self.product, self.branch_main, None, False),
             call([], self.product, None, self.service_backend),
-            call([], self.product, self.branch_dev, self.service_backend),
-            call([], self.product, self.branch_main, self.service_backend),
+            call([], self.product, self.branch_dev, self.service_backend, False),
+            call([], self.product, self.branch_main, self.service_backend, False),
             call([], self.product, None, self.service_frontend),
-            call([], self.product, self.branch_dev, self.service_frontend),
-            call([], self.product, self.branch_main, self.service_frontend),
+            call([], self.product, self.branch_dev, self.service_frontend, False),
+            call([], self.product, self.branch_main, self.service_frontend, False),
         ]
         mock_scan_license_components.assert_has_calls(expected_calls)
 
@@ -135,18 +135,18 @@ class TestBaseScanner(BaseTestCase):
         self.license_component.save()
 
         mock_scan_license_components.return_value = (0, 0, 0)
-        ScannerStub().scan_product(self.product)
+        ScannerStub().scan_product(self.product, set_branch_last_import=False)
 
         expected_calls = [
             call([], self.product, None, None),
-            call([], self.product, self.branch_dev, None),
-            call([], self.product, self.branch_main, None),
+            call([], self.product, self.branch_dev, None, False),
+            call([], self.product, self.branch_main, None, False),
             call([], self.product, None, self.service_backend),
-            call([], self.product, self.branch_dev, self.service_backend),
-            call([], self.product, self.branch_main, self.service_backend),
+            call([], self.product, self.branch_dev, self.service_backend, False),
+            call([], self.product, self.branch_main, self.service_backend, False),
             call([self.license_component], self.product, None, self.service_frontend),
-            call([], self.product, self.branch_dev, self.service_frontend),
-            call([], self.product, self.branch_main, self.service_frontend),
+            call([], self.product, self.branch_dev, self.service_frontend, False),
+            call([], self.product, self.branch_main, self.service_frontend, False),
         ]
         mock_scan_license_components.assert_has_calls(expected_calls)
 
@@ -160,18 +160,18 @@ class TestBaseScanner(BaseTestCase):
         self.license_component.save()
 
         mock_scan_license_components.return_value = (0, 0, 0)
-        ScannerStub().scan_product(self.product)
+        ScannerStub().scan_product(self.product, set_branch_last_import=True)
 
         expected_calls = [
             call([], self.product, None, None),
-            call([], self.product, self.branch_dev, None),
-            call([], self.product, self.branch_main, None),
+            call([], self.product, self.branch_dev, None, True),
+            call([], self.product, self.branch_main, None, True),
             call([], self.product, None, self.service_backend),
-            call([], self.product, self.branch_dev, self.service_backend),
-            call([], self.product, self.branch_main, self.service_backend),
+            call([], self.product, self.branch_dev, self.service_backend, True),
+            call([], self.product, self.branch_main, self.service_backend, True),
             call([], self.product, None, self.service_frontend),
-            call([], self.product, self.branch_dev, self.service_frontend),
-            call([self.license_component], self.product, self.branch_main, self.service_frontend),
+            call([], self.product, self.branch_dev, self.service_frontend, True),
+            call([self.license_component], self.product, self.branch_main, self.service_frontend, True),
         ]
         mock_scan_license_components.assert_has_calls(expected_calls)
 
@@ -179,7 +179,7 @@ class TestBaseScanner(BaseTestCase):
     def test_scan_product_sums_numbers(self, mock_scan_license_components):
         mock_scan_license_components.return_value = (1, 2, 3)
 
-        numbers = ScannerStub().scan_product(self.product)
+        numbers = ScannerStub().scan_product(self.product, set_branch_last_import=False)
 
         # 1 product + 2 branches + 2 services + 2 services * 2 branches = 9 calls
         self.assertEqual(9, mock_scan_license_components.call_count)
@@ -199,12 +199,12 @@ class TestBaseScanner(BaseTestCase):
         self.license_component.save()
 
         mock_scan_license_components.return_value = (0, 0, 0)
-        ScannerStub().scan_branch(self.branch_main)
+        ScannerStub().scan_branch(self.branch_main, set_branch_last_import=True)
 
         expected_calls = [
-            call([], self.product, self.branch_main, None),
-            call([], self.product, self.branch_main, self.service_backend),
-            call([self.license_component], self.product, self.branch_main, self.service_frontend),
+            call([], self.product, self.branch_main, None, True),
+            call([], self.product, self.branch_main, self.service_backend, True),
+            call([self.license_component], self.product, self.branch_main, self.service_frontend, True),
         ]
         mock_scan_license_components.assert_has_calls(expected_calls)
 
@@ -212,7 +212,7 @@ class TestBaseScanner(BaseTestCase):
     def test_scan_branch_sums_numbers(self, mock_scan_license_components):
         mock_scan_license_components.return_value = (1, 2, 3)
 
-        numbers = ScannerStub().scan_branch(self.branch_main)
+        numbers = ScannerStub().scan_branch(self.branch_main, set_branch_last_import=False)
 
         # 1 branch without service + 2 services = 3 calls
         self.assertEqual(3, mock_scan_license_components.call_count)
@@ -262,6 +262,30 @@ class TestBaseScanner(BaseTestCase):
         self.assertEqual(PARSER_NAME, kwargs["parser_name"])
         self.assertEqual(numbers, kwargs["numbers"])
 
+    @patch("application.import_observations.services.import_observations.emit_import_event")
+    def test_scan_license_components_does_not_set_branch_last_import(self, mock_emit_import):
+        self.branch_main.last_import = None
+        self.branch_main.save()
+
+        ScannerStub()._scan_license_components(
+            [self.license_component], self.product, self.branch_main, self.service_frontend, False
+        )
+
+        self.branch_main.refresh_from_db()
+        self.assertIsNone(self.branch_main.last_import)
+
+    @patch("application.import_observations.services.import_observations.emit_import_event")
+    def test_scan_license_components_sets_branch_last_import(self, mock_emit_import):
+        self.branch_main.last_import = None
+        self.branch_main.save()
+
+        ScannerStub()._scan_license_components(
+            [self.license_component], self.product, self.branch_main, self.service_frontend, True
+        )
+
+        self.branch_main.refresh_from_db()
+        self.assertIsNotNone(self.branch_main.last_import)
+
     @patch("application.import_observations.scanners.base_scanner._process_data")
     def test_scan_license_components_success(self, mock_process_data):
         mock_process_data.return_value = (1, 2, 3)
@@ -302,6 +326,43 @@ class TestBaseScanner(BaseTestCase):
         self.assertEqual(2, vulnerability_check.last_import_observations_updated)
         self.assertEqual(3, vulnerability_check.last_import_observations_resolved)
         self.assertEqual(PARSER_NAME, vulnerability_check.scanner)
+
+    @patch("application.import_observations.scanners.base_scanner._process_data")
+    @patch.object(ScannerStub, "_do_scan", return_value="scan_result")
+    def test_scan_license_components_internal_components(self, mock_do_scan, mock_process_data):
+        mock_process_data.return_value = (0, 0, 0)
+        settings = Settings.load()
+        settings.internal_components = "pkg:npm/%40myscope/\n\n  pkg:MAVEN/com\\.mycompany\\.  \n"
+        settings.save()
+
+        internal_npm = License_Component(component_purl="pkg:npm/%40myscope/lib@1.0.0")
+        internal_maven = License_Component(component_purl="pkg:maven/com.mycompany.app/core@2.0")
+        external_npm = License_Component(component_purl="pkg:npm/lodash@4.17.21")
+        # Not at the start of the purl, re.match doesn't find it
+        external_maven = License_Component(component_purl="pkg:maven/org.other/pkg:npm/%40myscope/x@1")
+
+        ScannerStub()._scan_license_components(
+            [internal_npm, external_npm, internal_maven, external_maven], self.product, None, None
+        )
+
+        mock_do_scan.assert_called_once_with([external_npm, external_maven], self.product, None)
+
+    @patch("application.import_observations.scanners.base_scanner._process_data")
+    @patch.object(ScannerStub, "_do_scan", return_value="scan_result")
+    def test_scan_license_components_only_internal_components(self, mock_do_scan, mock_process_data):
+        mock_process_data.return_value = (0, 0, 2)
+        settings = Settings.load()
+        settings.internal_components = "pkg:npm/%40myscope/"
+        settings.save()
+
+        numbers = ScannerStub()._scan_license_components(
+            [License_Component(component_purl="pkg:npm/%40myscope/lib@1.0.0")], self.product, None, None
+        )
+
+        # The empty scan is processed, so that observations of earlier scans are resolved
+        mock_do_scan.assert_called_once_with([], self.product, None)
+        mock_process_data.assert_called_once()
+        self.assertEqual((0, 0, 2), numbers)
 
     # ---------------------------------------------------------------
     # _do_scan
