@@ -28,25 +28,24 @@ class APITest:
 
 class TestImport(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(self, mock_user):
-        mock_user.return_value = None
-        call_command(
-            "loaddata",
-            [
-                "unittests/fixtures/initial_license_data.json",
-                "unittests/fixtures/unittests_fixtures.json",
-                "unittests/fixtures/unittests_license_fixtures.json",
-            ],
-        )
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command(
+                "loaddata",
+                [
+                    "unittests/fixtures/initial_license_data.json",
+                    "unittests/fixtures/unittests_fixtures.json",
+                    "unittests/fixtures/unittests_license_fixtures.json",
+                ],
+                verbosity=0,
+            )
 
     @patch("application.access_control.services.api_token_authentication.APITokenAuthentication.authenticate")
     @patch("application.import_observations.api.views.file_upload_observations")
     def _test_api(self, data: APITest, mock_file_upload_observations, mock_authenticate):
         user = User.objects.get(username=data.username)
         mock_authenticate.return_value = user, None
-        mock_file_upload_observations.return_value = 1, 2, 3, 4, 5, 6
+        mock_file_upload_observations.return_value = 1, 2, 3, 4, 5, 6, 7, 8, 9
 
         with open(path.dirname(__file__) + "/test_views.py", "rb") as file:
             uploaded_file = SimpleUploadedFile("file.txt", file.read(), content_type="multipart/form-data")
@@ -439,6 +438,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
         )
         self._test_api(data)
@@ -453,6 +455,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
         )
         self._test_api(data)
@@ -511,6 +516,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
             expected_status_code=200,
         )
@@ -549,6 +557,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
             expected_status_code=200,
         )
@@ -573,6 +584,9 @@ class TestImport(BaseTestCase):
                 "license_components_deleted": 6,
                 "license_components_new": 4,
                 "license_components_updated": 5,
+                "crypto_assets_new": 7,
+                "crypto_assets_updated": 8,
+                "crypto_assets_deleted": 9,
             },
         )
         self._test_api(data)
@@ -637,7 +651,6 @@ class TestScan(BaseTestCase):
         self.branch = Branch.objects.create(product=self.product, name="main")
 
     def _patch(self, name):
-        # Not as class decorators, other test modules change patch.TEST_PREFIX globally
         patcher = patch(f"application.import_observations.api.views.{name}")
         self.addCleanup(patcher.stop)
         return patcher.start()

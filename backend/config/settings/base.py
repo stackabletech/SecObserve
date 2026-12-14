@@ -142,6 +142,7 @@ LOCAL_APPS = [
     "application.commons",
     "application.constance",
     "application.core",
+    "application.crypto_assets",
     "application.epss",
     "application.import_observations",
     "application.issue_tracker",
@@ -359,10 +360,6 @@ LOGGING = {
         #     "level": "DEBUG",
         #     "handlers": ["console"],
         # },
-        # "django_auth_adfs": {
-        #     "handlers": ["console"],
-        #     "level": "DEBUG",
-        # },
         "werkzeug": {
             "handlers": ["console"],
             "level": "CRITICAL",
@@ -449,6 +446,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "ApprovalStatusEnum": "application.core.types.Assessment_Status.ASSESSMENT_STATUS_CHOICES_APPROVAL",
         "AssessmentStatusEnum": "application.core.types.Assessment_Status.ASSESSMENT_STATUS_CHOICES",
+        "ComponentTypeEnum": "application.licenses.types.Component_Type.TYPE_CHOICES",
         "NotificationTypeEnum": "application.notifications.models.Notification.TYPE_CHOICES",
         "ParserTypeEnum": "application.import_observations.types.Parser_Type.TYPE_CHOICES",
         "PotentialDuplicateTypeEnum": "application.core.models.Potential_Duplicate.POTENTIAL_DUPLICATE_TYPES",
@@ -517,6 +515,9 @@ if OSV_SCAN_RETRIES < 0:
 OSV_SCAN_RETRY_DELAY = env.int("OSV_SCAN_RETRY_DELAY", 300)
 if OSV_SCAN_RETRY_DELAY < 0:
     raise ValueError("OSV_SCAN_RETRY_DELAY must not be negative")
+
+# Directory with the EPSS, cvss-bt and license data files, for installations without internet access
+OFFLINE_DATA_DIR = env.str("OFFLINE_DATA_DIR", "")
 
 # Outbound webhooks
 WEBHOOK_RETRY_DELAYS = env.list("WEBHOOK_RETRY_DELAYS", cast=int, default=[60, 300, 1800, 7200, 21600])

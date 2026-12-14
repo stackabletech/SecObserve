@@ -32,12 +32,14 @@ from application.core.api.views_product import (
     ProductAuthorizationGroupMemberViewSet,
     ProductGroupNameViewSet,
     ProductGroupViewSet,
+    ProductInvitationViewSet,
     ProductMemberViewSet,
     ProductNameViewSet,
     ProductViewSet,
     ServiceNameViewSet,
     ServiceViewSet,
 )
+from application.crypto_assets.api.views import CryptoAssetViewSet
 from application.import_observations.api.views import (
     ApiConfigurationViewSet,
     ParserViewSet,
@@ -101,6 +103,7 @@ router.register("product_names", ProductNameViewSet, basename="product_names")
 router.register("product_groups", ProductGroupViewSet, basename="product_groups")
 router.register("product_group_names", ProductGroupNameViewSet, basename="product_group_names")
 router.register("product_members", ProductMemberViewSet, basename="product_members")
+router.register("product_invitations", ProductInvitationViewSet, basename="product_invitations")
 router.register(
     "product_authorization_group_members",
     ProductAuthorizationGroupMemberViewSet,
@@ -153,6 +156,8 @@ router.register("vex/cyclonedx_branches", CycloneDXBranchViewSet, basename="cycl
 router.register("vex/vex_counters", VEXCounterViewSet, basename="vex_counters")
 router.register("vex/vex_documents", VEXDocumentViewSet, basename="vex_documents")
 router.register("vex/vex_statements", VEXStatementViewSet, basename="vex_statements")
+
+router.register("crypto_assets", CryptoAssetViewSet, basename="crypto_assets")
 
 router.register("concluded_licenses", ConcludedLicenseViewSet, basename="concluded_licenses")
 router.register("license_components", LicenseComponentViewSet, basename="license_components")

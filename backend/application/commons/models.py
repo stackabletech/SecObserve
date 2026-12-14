@@ -236,6 +236,9 @@ class Settings(Model, DirtyFieldsMixin):
         help_text="Hour crontab expression for importing licenses (UTC)",
     )
     feature_automatic_osv_scanning = BooleanField(default=True, help_text="Enable automatic OSV scanning")
+    feature_automatic_osv_delta_scanning = BooleanField(
+        default=False, help_text="Enable hourly OSV scanning of products with changed vulnerabilities"
+    )
     feature_automatic_vulnerablecode_scanning = BooleanField(
         default=False, help_text="Enable automatic VulnerableCode scanning"
     )
@@ -318,6 +321,7 @@ class Settings(Model, DirtyFieldsMixin):
 
     feature_cross_scanner_deduplication = BooleanField(default=False)
     feature_show_product_header_chips = BooleanField(default=False)
+    feature_email_invitations = BooleanField(default=False, help_text="Enable email invitations")
     feature_audit_trail = BooleanField(default=True, help_text="Enable audit trail")
     audit_trail_retention_months = IntegerField(
         default=0,
@@ -325,6 +329,7 @@ class Settings(Model, DirtyFieldsMixin):
         validators=[MinValueValidator(0), MaxValueValidator(1200)],
         help_text="Months before audit events are deleted, 0 means keep forever",
     )
+    feature_crypto_assets = BooleanField(default=True, help_text="Enable crypto assets")
     # Only set by the management command full_text_search, which creates and drops the indexes as well
     feature_full_text_search = BooleanField(default=False)
 

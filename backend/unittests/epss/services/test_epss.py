@@ -2,9 +2,12 @@ import gzip
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import call, patch
 
 from django.core.management import call_command
+from django.test import override_settings
 
 from application.core.models import Observation
 from application.core.types import Status
@@ -23,11 +26,9 @@ from unittests.base_test_case import BaseTestCase
 
 class TestEPSS(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(self, mock_user):
-        mock_user.return_value = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     @patch("application.core.models.Observation.objects.filter")
     @patch("application.core.models.Observation.objects.bulk_update")
@@ -121,11 +122,9 @@ class TestEPSS(BaseTestCase):
 
 class TestBatchedCveObservations(BaseTestCase):
     @classmethod
-    @patch("application.core.signals.get_current_user")
-    def setUpClass(cls, mock_user):
-        mock_user.return_value = None
-        call_command("loaddata", "unittests/fixtures/unittests_fixtures.json")
-        super().setUpClass()
+    def setUpTestData(cls):
+        with patch("application.core.signals.get_current_user", return_value=None):
+            call_command("loaddata", "unittests/fixtures/unittests_fixtures.json", verbosity=0)
 
     def _cve_observations(self):
         observations = list(Observation.objects.exclude(current_status=Status.STATUS_RESOLVED)[:3])
@@ -204,3 +203,33 @@ class TestImportEPSS(BaseTestCase):
         self.assertEqual(Decimal("0.72606"), epss_score.epss_percentile)
         self.assertEqual(2, EPSS_Score.objects.count())
         self.assertEqual(date(2026, 10, 6), EPSS_Status.load().score_date)
+
+    @patch("application.epss.services.epss.requests.get")
+    def test_import_epss_offline(self, mock_requests_get):
+        content = "cve,epss,percentile\nCVE-2020-0001,0.00383,0.72606\n"
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "epss_scores-current.csv.gz").write_bytes(gzip.compress(content.encode()))
+
+            message = import_epss()
+
+        self.assertEqual("Imported 1 EPSS scores.", message)
+        mock_requests_get.assert_not_called()
+        self.assertEqual(Decimal("0.00383"), EPSS_Score.objects.get(cve="CVE-2020-0001").epss_score)
+
+    def test_import_epss_offline_missing_file_keeps_scores(self):
+        EPSS_Score.objects.create(cve="CVE-2020-0001", epss_score=0.00383, epss_percentile=0.72606)
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            with self.assertRaises(FileNotFoundError):
+                import_epss()
+
+        self.assertTrue(EPSS_Score.objects.filter(cve="CVE-2020-0001").exists())
+
+    def test_import_epss_offline_broken_file_keeps_scores(self):
+        EPSS_Score.objects.create(cve="CVE-2020-0001", epss_score=0.00383, epss_percentile=0.72606)
+        with TemporaryDirectory() as directory, override_settings(OFFLINE_DATA_DIR=directory):
+            Path(directory, "epss_scores-current.csv.gz").write_text("cve,epss,percentile\n", encoding="utf-8")
+
+            with self.assertRaises(gzip.BadGzipFile):
+                import_epss()
+
+        self.assertTrue(EPSS_Score.objects.filter(cve="CVE-2020-0001").exists())

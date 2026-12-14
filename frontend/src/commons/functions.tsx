@@ -505,11 +505,32 @@ export const feature_show_product_header_chips = () => {
     }
 };
 
+export const feature_email_invitations = () => {
+    try {
+        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
+        const features = settings.features ?? [];
+        const feature_email_invitations = features.indexOf("feature_email_invitations");
+        return feature_email_invitations !== -1;
+    } catch {
+        return false;
+    }
+};
+
 export const feature_audit_trail = () => {
     try {
         const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
         const features = settings.features ?? [];
         return features.indexOf("feature_audit_trail") !== -1;
+    } catch {
+        return false;
+    }
+};
+
+export const feature_crypto_assets = () => {
+    try {
+        const settings = JSON.parse(localStorage.getItem("settings") ?? "{}");
+        const features = settings.features ?? [];
+        return features.indexOf("feature_crypto_assets") !== -1;
     } catch {
         return false;
     }
