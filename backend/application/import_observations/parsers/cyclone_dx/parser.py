@@ -1,8 +1,5 @@
-import base64
-import json
 import logging
 import re
-import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from json import dumps
@@ -97,34 +94,9 @@ class CycloneDXParser(BaseParser, BaseFileParser):
 
     def get_observations(self, data: dict, product: Product, branch: Optional[Branch]) -> tuple[list[Observation], str]:
         self.metadata = self._get_metadata(data)
-        sbom_data = None
+        self.components = self._get_components(data)
+        self.dependencies = self._get_dependencies(data)
 
-        image_location = "oci.stackable.tech/sdp/" + self.metadata.container_name + ":" + self.metadata.container_tag
-        extract_sbom_cmd = [
-            "cosign",
-            "verify-attestation",
-            "--type",
-            "cyclonedx",
-            "--certificate-identity-regexp",
-            "^https://github.com/stackabletech/.+/.github/workflows/.+@.+",
-            "--certificate-oidc-issuer",
-            "https://token.actions.githubusercontent.com",
-            image_location,
-        ]
-
-        result = subprocess.run(
-            extract_sbom_cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
-        if result.returncode == 0:
-            cosign_output = json.loads(result.stdout.decode("utf-8"))
-            payload = base64.b64decode(cosign_output["payload"]).decode("utf-8")
-            sbom_data = json.loads(payload)["predicate"]
-
-        self.components = self._get_components(data, sbom_data)
-        self.dependencies = self._get_dependencies(sbom_data or data)
         observations = self._create_observations(data)
 
         return observations, self.metadata.scanner
@@ -325,7 +297,7 @@ class CycloneDXParser(BaseParser, BaseFileParser):
         evidence.append(dumps(component.json))
         license_component.unsaved_evidences.append(evidence)
 
-    def _get_components(self, data: dict, sbom_data: Optional[dict] = None) -> dict[str, Component]:
+    def _get_components(self, data: dict) -> dict[str, Component]:
         components_dict: dict[str, Component] = {}
         components_list: list[Component] = []
 
@@ -336,15 +308,6 @@ class CycloneDXParser(BaseParser, BaseFileParser):
         for sbom_component in sbom_components:
             components = self._get_sbom_component_with_subs(sbom_component)
             components_list.extend(components)
-
-        # The scan report (e.g. Grype) and the attested SBOM (Trivy) use different bom-refs for the
-        # same package, so the vulnerabilities reference refs that only exist in the scan report.
-        # Merge both component sets so those refs resolve, while still keeping the richer SBOM
-        # components for dependency relations and license/location enrichment.
-        if sbom_data:
-            components_list.extend(self._get_root_component_with_subs(sbom_data))
-            for sbom_component in sbom_data.get("components", []):
-                components_list.extend(self._get_sbom_component_with_subs(sbom_component))
 
         for component in components_list:
             # bom-ref is optional, components without one are still needed for the license list
