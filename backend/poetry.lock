@@ -170,15 +170,15 @@ files = [
 
 [[package]]
 name = "astroid"
-version = "4.4.0"
+version = "4.4.1"
 description = "An abstract syntax tree for Python with inference support."
 optional = true
 python-versions = ">=3.11.0"
 groups = ["main"]
 markers = "extra == \"code-quality\""
 files = [
-    {file = "astroid-4.4.0-py3-none-any.whl", hash = "sha256:0bd494e22eacc286a3bf37cc3b3e61bc99adc5c05dbf510c86fb66ef3d6ef74d"},
-    {file = "astroid-4.4.0.tar.gz", hash = "sha256:71209faedbcdf7e1dac69e371fcc243bc17fbed08c605e6578bb706bb8408b6a"},
+    {file = "astroid-4.4.1-py3-none-any.whl", hash = "sha256:0f15267ff8cc4b99161b46e610303f600d2b0525dc1ff06e9d0f1d725b38f4e8"},
+    {file = "astroid-4.4.1.tar.gz", hash = "sha256:952df3bf8027f232a88cbb723d76add49f3f1a6a6876052489154b835095c82b"},
 ]
 
 [[package]]
@@ -984,19 +984,19 @@ Django = ">=3.2"
 
 [[package]]
 name = "django-encrypted-model-fields"
-version = "0.6.5"
+version = "1.0.0"
 description = "A set of fields that wrap standard Django fields with encryption provided by the python cryptography library."
 optional = false
-python-versions = ">=3.6,<4.0"
+python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "django-encrypted-model-fields-0.6.5.tar.gz", hash = "sha256:8bd21c5565c0d64ec4dbd375ad34fea68b4da2db871dec3fa71fe7b5e4221c99"},
-    {file = "django_encrypted_model_fields-0.6.5-py3-none-any.whl", hash = "sha256:b21bbdd8ae2e1a0ea37a5049b3ba46e6e63bf287ad241219a058fac1070796cc"},
+    {file = "django_encrypted_model_fields-1.0.0-py3-none-any.whl", hash = "sha256:20f64e08ff370b93a62aaeedaf56222fb43c45a2f82429fa40d3e52199408b90"},
+    {file = "django_encrypted_model_fields-1.0.0.tar.gz", hash = "sha256:cf217d85b7e2b7e627fca9bf3db880c4bc78dca9816c8fa74b4cb10f10cff9f2"},
 ]
 
 [package.dependencies]
-cryptography = ">=3.4"
-Django = ">=2.2"
+cryptography = ">=42"
+django = ">=5.2,<7"
 
 [[package]]
 name = "django-environ"
@@ -1467,14 +1467,14 @@ tornado = ["tornado (>=6.5.7)"]
 
 [[package]]
 name = "huey"
-version = "3.5.4"
+version = "3.5.5"
 description = "a little task queue"
 optional = false
 python-versions = "*"
 groups = ["main"]
 files = [
-    {file = "huey-3.5.4-py3-none-any.whl", hash = "sha256:a3b68953fc62fbbbfe15cd6c48bef9d8072a267234c647121c31ec466e35e8e8"},
-    {file = "huey-3.5.4.tar.gz", hash = "sha256:328f5a2dd1406621e5edb17d45655ae232ad9f32c0795ca8dc0bfc121dd7b30c"},
+    {file = "huey-3.5.5-py3-none-any.whl", hash = "sha256:753d8b45b5a1c4051260a4083c2a69fd1ad67fa6828399a853e90a94e5a9fa7d"},
+    {file = "huey-3.5.5.tar.gz", hash = "sha256:27ad6ea17379603f3f6e97e71771f94ffbf74484dd5b73b9472c9f2bab8d884e"},
 ]
 
 [package.extras]
@@ -1960,14 +1960,14 @@ dev = ["Sphinx (>=5.0.2)", "doc8 (>=0.11.2)", "pytest (>=7.0.1)", "pytest-xdist 
 
 [[package]]
 name = "licenselynx"
-version = "2.4.0"
+version = "2.5.0"
 description = "Deterministically map license strings to its canonical identifier"
 optional = false
 python-versions = ">=3.9"
 groups = ["main"]
 files = [
-    {file = "licenselynx-2.4.0-py3-none-any.whl", hash = "sha256:9b8373a88f144cf4e3f2bfa07cdfd46a04cca93484e805540b435216475e86eb"},
-    {file = "licenselynx-2.4.0.tar.gz", hash = "sha256:fa8938900d9bf385ff7789588cd9faefdf650b5d4409d00929e37ba2c32bee36"},
+    {file = "licenselynx-2.5.0-py3-none-any.whl", hash = "sha256:6b2f81f9088269ece485034612c4b54a490d6943c57911efe625f2602e917925"},
+    {file = "licenselynx-2.5.0.tar.gz", hash = "sha256:e0757b4a03f98cdda430f6a053cf455067d93d209cd5b55bc8f7b56f61f76b8b"},
 ]
 
 [[package]]
@@ -2925,19 +2925,19 @@ crypto = ["cryptography (>=3.4.0)"]
 
 [[package]]
 name = "pylint"
-version = "4.1.5"
+version = "4.2.0"
 description = "python code static checker"
 optional = true
-python-versions = ">=3.10.0"
+python-versions = ">=3.11.0"
 groups = ["main"]
 markers = "extra == \"code-quality\""
 files = [
-    {file = "pylint-4.1.5-py3-none-any.whl", hash = "sha256:37de19e5e6c853c832ca6e7a619cecf4ba595fd4e27a4bbc576e8f29a09dcd8d"},
-    {file = "pylint-4.1.5.tar.gz", hash = "sha256:e6f1b42eefe7ac926ea0eb50f9528466610e6d77144a3e32357b992aa1adc6d5"},
+    {file = "pylint-4.2.0-py3-none-any.whl", hash = "sha256:a27a8965acb8192949c409a144dec02b59d33c274f9637be8aa0f01bc8a6aed5"},
+    {file = "pylint-4.2.0.tar.gz", hash = "sha256:6549f5534b6236aaa0848657a049b1a87cf95613f2bc7927aeb8301f744307d2"},
 ]
 
 [package.dependencies]
-astroid = ">=4.3.4,<=4.4"
+astroid = ">=4.4.1,<=4.5"
 colorama = {version = ">=0.4.5", markers = "sys_platform == \"win32\""}
 dill = {version = ">=0.3.7", markers = "python_version >= \"3.12\""}
 isort = ">=5,<5.13 || >5.13,<10"
@@ -3998,4 +3998,4 @@ unittests = ["coverage", "django-extensions"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15"
-content-hash = "f119b8a0b026e48f83aa77a22d1934e3f0eadd9a10202cc1a917740a9a651297"
+content-hash = "b1918c93d29ca4fa89c84c9f198a9be5501c0f33c3510da5ec09fde5e51ddd8c"
